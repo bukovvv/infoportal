@@ -79,6 +79,8 @@ fi
 mkdir -p "$D/server/storage" "$D/server/config"
 rm -rf "$D/server/src" "$D/server/bin"
 (cd infoportal-kw/server && tar -cf - --exclude=./storage --exclude=./config/admin-password.php --exclude=./config/local.php .) | (cd "$D/server" && tar -xf -)
+# rozkład KW z paczki (serwer nie łączy się z ws.kolejewlkp.pl:83; pobiera go release.ps1)
+cp infoportal-kw/server/storage/kw-*.json "$D/server/storage/" 2>/dev/null || true
 chmod 700 "$D/server/storage"
 # adres alertów (KW_ALERT_EMAIL z deploy.env) → server/config/local.php, tylko gdy pliku jeszcze nie ma
 if [ -n "$KW_ALERT_EMAIL" ]; then

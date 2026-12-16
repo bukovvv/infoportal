@@ -92,7 +92,7 @@ const count = (trains: { number: string }[]) => new Set(trains.map((t) => t.numb
             <span class="ile-kw"><b>{{ count(g.trains) }}</b><small>{{ plural(count(g.trains), 'pociąg', 'pociągi', 'pociągów') }}</small></span>
           </button>
         </template>
-        <p v-else class="adm-pusto">{{ !report ? 'Wczytujemy…' : query ? 'Nic nie pasuje do wyszukiwania.' : 'Brak pociągów w rozkładzie KW.' }}</p>
+        <p v-else class="adm-pusto">{{ !report ? 'Wczytujemy…' : query ? 'Nic nie pasuje do wyszukiwania.' : report.builtAt ? 'Brak pociągów w rozkładzie KW.' : 'Serwer nie ma jeszcze wykazu: rozkład KW trafia na niego przy wdrożeniu (deploy.sh).' }}</p>
       </div>
     </div>
 
