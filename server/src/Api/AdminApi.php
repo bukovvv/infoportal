@@ -10,6 +10,7 @@ use KwInfo\Auth\AdminSecurity;
 use KwInfo\Auth\Totp;
 use KwInfo\Config;
 use KwInfo\Gtfs\GtfsImporter;
+use KwInfo\Gtfs\KwTrains;
 use KwInfo\Http\ApiException;
 use KwInfo\Http\FileResponse;
 use KwInfo\Http\Response;
@@ -165,6 +166,14 @@ final class AdminApi
         AdminAuth::require(false);
 
         return new Response(AdminLog::recent(150));
+    }
+
+    /** Pociągi KW na cały rok rozkładu: relacje, godziny, dni kursowania, rodzaj pojazdu i tablice SRJ (panel 2.0 → „Pociągi”). */
+    public function kwTrains(): Response
+    {
+        AdminAuth::require(false);
+
+        return new Response(KwTrains::report());
     }
 
     public function health(): Response

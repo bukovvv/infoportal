@@ -16,6 +16,7 @@ export const TABS = [
 export const ADMIN_TABS = [
   { name: 'admin', title: 'Pulpit', path: '/admin', icon: 'dashboard' },
   { name: 'admin-notices', title: 'Komunikaty', path: '/admin/komunikaty', icon: 'campaign' },
+  { name: 'admin-trains', title: 'Pociągi', path: '/admin/pociagi', icon: 'train' },
   { name: 'admin-security', title: 'Zabezpieczenia', path: '/admin/zabezpieczenia', icon: 'shield' },
 ] as const
 
@@ -38,6 +39,7 @@ const router = createRouter({
         { path: 'komunikaty', name: 'admin-notices', component: () => import('./admin/AdminNotices.vue') },
         { path: 'komunikaty/nowy', name: 'admin-new', component: () => import('./admin/AdminEditor.vue') },
         { path: 'komunikaty/:id(\\d+)', name: 'admin-edit', component: () => import('./admin/AdminEditor.vue') },
+        { path: 'pociagi', name: 'admin-trains', component: () => import('./admin/AdminTrains.vue') },
         { path: 'zabezpieczenia', name: 'admin-security', component: () => import('./admin/AdminSecurity.vue') },
       ],
     },

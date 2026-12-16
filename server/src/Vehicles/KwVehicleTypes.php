@@ -7,6 +7,7 @@ namespace KwInfo\Vehicles;
 use KwInfo\Clock;
 use KwInfo\Config;
 use KwInfo\Gtfs\GtfsSource;
+use KwInfo\Gtfs\KwTrains;
 use KwInfo\Live\Realtime;
 use KwInfo\Net\HttpClient;
 use KwInfo\Storage;
@@ -51,7 +52,8 @@ final class KwVehicleTypes
         $data = Realtime::readJson($file);
         $part = Config::path('region_storage') . '/kw-gtfs.zip.part';
         try {
-            $headers = !$force && isset($data['trains']) && !empty($data['lastModified']) ? ['If-Modified-Since: ' . $data['lastModified']] : [];
+            // wykaz pociągów (KwTrains) powstaje z tego samego pliku — bez wykazu pobieramy całość
+            $headers = !$force && isset($data['trains']) && is_file(KwTrains::file()) && !empty($data['lastModified']) ? ['If-Modified-Since: ' . $data['lastModified']] : [];
             $response = HttpClient::get($url, $headers, 60, $part);
             if ($response['status'] === 304) {
                 $log('Rodzaje pojazdów KW: bez zmian');
@@ -60,7 +62,8 @@ final class KwVehicleTypes
             if ($response['status'] !== 200 || filesize($part) < 1000) {
                 throw new \RuntimeException('HTTP ' . $response['status']);
             }
-            $trains = self::build(new GtfsSource($part));
+            $src = new GtfsSource($part);
+            $trains = self::build($src);
             if ($trains === []) {
                 throw new \RuntimeException('brak kursów z rodzajem pojazdu');
             }
@@ -70,6 +73,9 @@ final class KwVehicleTypes
                 'trains' => $trains,
             ]);
             $log('Rodzaje pojazdów KW: ' . count($trains) . ' numerów pociągów');
+            $list = KwTrains::build($src);
+            Storage::writeJson(KwTrains::file(), ['builtAt' => Clock::now()->format(DATE_ATOM), 'trains' => $list]);
+            $log('Wykaz pociągów KW: ' . count($list) . ' wariantów');
         } catch (Throwable $e) {
             // stare dane zostają — rodzaj pojazdu to tylko dodatek
             fwrite(STDERR, '[UWAGA] Rodzaje pojazdów KW: ' . $e->getMessage() . PHP_EOL);

@@ -620,6 +620,26 @@ check('pojazd KW: ten sam numer w sobotę — parowóz po południu, szynobus ra
     && $kwLookup->forTrip(['77246 Retro'], 20261121, 59000)['kind'] === 'steam' && $kwLookup->forTrip(['77246'], 20261121, 40000) === null
     && $kwLookup->forTrip(['17216/7'], 20270105, 21600)['kind'] === 'emu' && $kwLookup->forTrip(['77246'], 20270105, 26400)['kind'] === 'dmu');
 
+// wykaz pociągów KW (panel 2.0 → „Pociągi”): dni kursowania i tablice SRJ
+$cal = KwInfo\Gtfs\KwTrains::calendar(20270104, 20270228);
+$pick = static fn (callable $f): array => array_values(array_map(static fn (array $c): int => $c[0], array_filter($cal, $f)));
+$label = static fn (array $dates): string => KwInfo\Gtfs\KwTrains::describe($dates, $cal)['label'];
+check('pociągi KW: święta 2027 (Poniedziałek Wielkanocny, Boże Ciało, Wigilia)',
+    in_array('0329', KwInfo\Gtfs\KwTrains::holidays(2027), true) && in_array('0527', KwInfo\Gtfs\KwTrains::holidays(2027), true) && in_array('1224', KwInfo\Gtfs\KwTrains::holidays(2027), true));
+check('pociągi KW: opis dni kursowania',
+    $label($pick(static fn (array $c): bool => $c[1] >= 1 && $c[1] <= 5)) === 'w dni robocze'
+    && $label($pick(static fn (array $c): bool => $c[0] !== 20270210)) === 'codziennie, oprócz 10.02'
+    && $label($pick(static fn (array $c): bool => $c[1] === 0 || $c[1] >= 6)) === 'w soboty, niedziele i święta'
+    && $label([20270116, 20270117]) === 'tylko 16.01–17.01'
+    && $label($pick(static fn (array $c): bool => $c[0] >= 20270201)) === 'od 1.02: codziennie'
+    && $label($pick(static fn (array $c): bool => $c[1] >= 1 && $c[1] <= 5 && ($c[0] < 20270201 || $c[0] > 20270205))) === 'w dni robocze, oprócz 1.02–5.02',
+    $label($pick(static fn (array $c): bool => $c[0] >= 20270201)));
+$srjText = "Wany od 13 XII 2026   Tablica 330 > (1/1)\n   77551\n   77550\n0,000 POZNA GL?WNY   o 5:00\n 95,798 Leszno   6:00\n\f"
+    . "Tablica 355 > (1/1)\n   77551\n0,000 Glog?w   o 5:00\n 30,000 Zielona G?ra   6:00\n";
+check('pociągi KW: tablice SRJ — numer w tablicy i co najmniej 2 wspólne stacje',
+    KwInfo\Gtfs\KwTrains::stationKey('Poznań Główny') === KwInfo\Gtfs\KwTrains::stationKey('POZNA GL?WNY')
+    && KwInfo\Gtfs\KwTrains::srjTables($srjText, [['n' => '77550/1', 'via' => ['Poznań Główny', 'Luboń', 'Leszno']]]) === ['77550' => ['330'], '77551' => ['330']]);
+
 // logowanie do panelu: kod z aplikacji (wektor z RFC 6238: sekret „12345678901234567890”, t = 59 s → …287082)
 $rfc = KwInfo\Auth\Totp::base32('12345678901234567890');
 check('2FA: kod TOTP zgodny z RFC 6238, base32 w obie strony',

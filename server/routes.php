@@ -58,6 +58,7 @@ $router->put('/admin/notices/{id}', [$admin, 'updateNotice']);
 $router->delete('/admin/notices/{id}', [$admin, 'deleteNotice']);
 $router->get('/admin/log', [$admin, 'log']);
 $router->get('/admin/health', [$admin, 'health']);
+$router->get('/admin/kw-trains', [$admin, 'kwTrains']);
 $router->post('/admin/import', [$admin, 'import']);
 $router->get('/admin/v20/{file}', [$admin, 'v20']);
 

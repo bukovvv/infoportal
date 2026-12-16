@@ -339,6 +339,35 @@ export interface AdminSecurity {
   since: number | null
 }
 
+/** Pociąg KW z rozkładu przewoźnika (panel 2.0 → „Pociągi”); ten sam numer bywa kilkoma wariantami (inne dni, godziny). */
+export interface KwTrain {
+  number: string
+  /** rodzaj w zapisie KW: „EZT”, „SZYNOBUS”, „PAROWY”, „SPALINOWY”, „SZYNOBUS/BUS” */
+  kind: string
+  from: string
+  to: string
+  /** HH:MM */
+  dep: string
+  arr: string
+  stops: number
+  /** dni kursowania po polsku, np. „w dni robocze, oprócz 31.12” */
+  days: string
+  /** zwykłe rodzaje dni: 1–7 = pn–nd, 0 = święta (puste — tylko wybrane daty) */
+  dayTypes: number[]
+  runs: number
+  first: string
+  last: string
+  /** numery tablic Sieciowego Rozkładu Jazdy */
+  tables: string[]
+}
+
+export interface KwTrainsReport {
+  builtAt: string | null
+  period: { from: string; to: string } | null
+  srj: { valid: string | null; updated: string | null; tables: Record<string, string> }
+  trains: KwTrain[]
+}
+
 export interface AdminSession {
   loggedIn: boolean
   /** hasło dobre, potrzebny kod z aplikacji */
