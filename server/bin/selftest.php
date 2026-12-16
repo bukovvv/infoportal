@@ -634,6 +634,15 @@ check('pociągi KW: opis dni kursowania',
     && $label($pick(static fn (array $c): bool => $c[0] >= 20270201)) === 'od 1.02: codziennie'
     && $label($pick(static fn (array $c): bool => $c[1] >= 1 && $c[1] <= 5 && ($c[0] < 20270201 || $c[0] > 20270205))) === 'w dni robocze, oprócz 1.02–5.02',
     $label($pick(static fn (array $c): bool => $c[0] >= 20270201)));
+$vw = static fn (array $dates): string => KwInfo\Gtfs\KwTrains::describe($dates, $cal, 20261213)['vw'];
+check('pociągi KW: zapis ważności dla vagonWEB (święta jako daty, rzymskie miesiące, początek rozkładu rocznego)',
+    $vw($pick(static fn (array $c): bool => $c[1] >= 1 && $c[1] <= 5)) === 'kursuje w (1)-(5), nie kursuje 6.I.'
+    && $vw($pick(static fn (array $c): bool => $c[1] === 0 || $c[1] >= 6)) === 'kursuje w (6), (7), kursuje także 6.I.'
+    && $vw($pick(static fn (array $c): bool => $c[0] !== 20270210)) === 'kursuje codziennie, nie kursuje 10.II.'
+    && $vw([20270116, 20270117]) === 'kursuje 16.I.-17.I.'
+    && $vw($pick(static fn (array $c): bool => $c[0] >= 20270201)) === 'kursuje 1.II.-28.II.'
+    && $vw($pick(static fn (array $c): bool => $c[0] <= 20270131)) === 'kursuje 13.XII.-31.I.',
+    $vw($pick(static fn (array $c): bool => $c[1] === 0 || $c[1] >= 6)));
 $srjText = "Wany od 13 XII 2026   Tablica 330 > (1/1)\n   77551\n   77550\n0,000 POZNA GL?WNY   o 5:00\n 95,798 Leszno   6:00\n\f"
     . "Tablica 355 > (1/1)\n   77551\n0,000 Glog?w   o 5:00\n 30,000 Zielona G?ra   6:00\n";
 check('pociągi KW: tablice SRJ — numer w tablicy i co najmniej 2 wspólne stacje',

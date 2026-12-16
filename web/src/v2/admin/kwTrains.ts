@@ -84,3 +84,19 @@ export function trainRows(trains: KwTrain[]): TrainRow[] {
   }
   return [...rows.values()].sort((a, b) => a.dep.localeCompare(b.dep) || a.number.localeCompare(b.number))
 }
+
+/** Pola formularza „Pociąg” w edytorze vagonWEB dla wszystkich wariantów jednego numeru. */
+export function vagonwebTrain(trains: KwTrain[]) {
+  const sort = (a: string, b: string) => a.localeCompare(b, 'pl', { numeric: true })
+  const category = trains.find((t) => t.category)?.category ?? null
+  return {
+    number: splitNumbers(trains[0]?.number ?? '').join('/'),
+    category,
+    name: trains.find((t) => t.name)?.name ?? '',
+    // jak w vagonWEB: najpierw tablice SRJ („PL-300”), potem linie przewoźnika („KW-PKM2”)
+    tables: [
+      ...[...new Set(trains.flatMap((t) => t.tables))].sort(sort).map((t) => `PL-${t}`),
+      ...[...new Set(trains.flatMap((t) => t.lines))].sort(sort).map((l) => `KW-${l}`),
+    ].join(', '),
+  }
+}

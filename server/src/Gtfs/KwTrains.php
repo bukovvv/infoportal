@@ -9,6 +9,7 @@ use KwInfo\Clock;
 use KwInfo\Config;
 use KwInfo\Live\Realtime;
 use KwInfo\Vehicles\VehicleRepository;
+use Throwable;
 
 /**
  * Wykaz pociągów KW na cały rok rozkładu (panel 2.0 → „Pociągi”, pomoc przy wpisywaniu pociągów na vagonWEB).
@@ -20,6 +21,14 @@ final class KwTrains
 {
     private const WEEKDAYS = ['pn', 'wt', 'śr', 'czw', 'pt', 'sob', 'nd'];
     private const EVERY = ['w poniedziałki', 'we wtorki', 'w środy', 'w czwartki', 'w piątki', 'w soboty', 'w niedziele'];
+    private const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+    /** wersja układu kw-trains.json: inna niż w pliku = rozkład KW pobierany i przeliczany od nowa */
+    public const VERSION = 2;
+    /**
+     * Dni dodatkowe w zapisie słownym vagonWEB. shortcut: słowo zgadnięte (pomoc edytora jest tylko dla zalogowanych,
+     * przykład w polu pokazuje „kursuje w” i „nie kursuje”); gdy vagonWEB go nie przyjmie, poprawić tutaj.
+     */
+    private const VW_ALSO = 'kursuje także';
 
     /** @var array<int, list<string>> */
     private static array $holidays = [];
@@ -36,7 +45,8 @@ final class KwTrains
 
     /**
      * Warianty pociągów: ten sam numer, rodzaj, relacja i godziny = jeden wpis z sumą dni kursowania.
-     * @return list<array{n: string, k: string, f: string, t: string, s: int, e: int, via: list<string>, d: list<int>}>
+     * p: linie PKM z kolumny PKM rozkładu KW, cyframi w kolejności jazdy („42” = PKM4, potem PKM2; puste = poza PKM)
+     * @return list<array{n: string, k: string, f: string, t: string, s: int, e: int, via: list<string>, p: string, d: list<int>}>
      */
     public static function build(GtfsSource $src): array
     {
@@ -67,7 +77,8 @@ final class KwTrains
             $last = end($trip);
             $via = array_map(static fn (array $s): string => $names[$s[0]] ?? $s[0], array_values($trip));
             $v = ['n' => $m[1], 'k' => trim($m[2]), 'f' => $via[0], 't' => end($via),
-                's' => Clock::parseGtfsTime($first[2]) ?? 0, 'e' => Clock::parseGtfsTime($last[1]) ?? 0, 'via' => $via];
+                's' => Clock::parseGtfsTime($first[2]) ?? 0, 'e' => Clock::parseGtfsTime($last[1]) ?? 0, 'via' => $via,
+                'p' => ltrim(trim((string) ($t['PKM'] ?? '')), '0')];
             $key = json_encode($v);
             if (isset($out[$key])) {
                 array_push($out[$key]['d'], ...$days);
@@ -98,13 +109,20 @@ final class KwTrains
         if ($variants === []) {
             return $out;
         }
+        $known = self::mkuranNames();
+        // początek rozkładu rocznego z tablic SRJ („13 XII 2026 – …”): plik KW pomija dni, które już minęły
+        $start = preg_match('/^(\d+) ([IVX]+) (\d{4})/', (string) ($srj['valid'] ?? ''), $m) === 1
+            ? (int) $m[3] * 10000 + ((int) array_search($m[2], self::ROMAN, true) + 1) * 100 + (int) $m[1] : null;
         $all = array_merge(...array_column($variants, 'd'));
         $calendar = self::calendar(min($all), max($all));
         $out['period'] = ['from' => self::iso($calendar[0][0]), 'to' => self::iso(end($calendar)[0])];
         foreach ($variants as $v) {
-            $days = self::describe($v['d'], $calendar);
+            $days = self::describe($v['d'], $calendar, $start);
             $nr = [];
-            foreach (VehicleRepository::expandNumber($v['n']) as $single) {
+            $numbers = VehicleRepository::expandNumber($v['n']);
+            $lines = array_map(static fn (string $d): string => 'PKM' . $d, str_split($v['p'] ?? '', 1));
+            $info = $known[$numbers[0] ?? ''] ?? null;
+            foreach ($numbers as $single) {
                 array_push($nr, ...($tables[$single] ?? []));
             }
             $nr = array_values(array_unique($nr));
@@ -114,7 +132,51 @@ final class KwTrains
                 'dep' => self::hm($v['s']), 'arr' => self::hm($v['e']), 'stops' => count($v['via']),
                 'days' => $days['label'], 'dayTypes' => $days['days'], 'runs' => count($v['d']),
                 'first' => self::iso($v['d'][0]), 'last' => self::iso(end($v['d'])), 'tables' => array_values($nr),
+                'category' => $info['category'] ?? null,
+                'name' => $info['name'] ?? ($lines !== [] ? implode('/', $lines) : null), 'lines' => $lines,
             ];
+        }
+
+        $out['vagonweb'] = (object) self::vagonwebEntries($variants, $calendar, $start);
+
+        return $out;
+    }
+
+    /**
+     * Wpisy jak w edytorze vagonWEB, dla każdego numeru: trasy (ta sama relacja, postoje i godziny co do minuty — warianty
+     * różniące się sekundami albo pojazdem to jedna trasa) i zestawienia (rodzaj pojazdu), każde z ważnością z sumy dni.
+     * @param list<array<string, mixed>> $variants
+     * @param list<array{0: int, 1: int, 2: int}> $calendar
+     * @return array<string, array{routes: list<array<string, mixed>>, sets: list<array<string, mixed>>}>
+     */
+    private static function vagonwebEntries(array $variants, array $calendar, ?int $start): array
+    {
+        $groups = [];
+        foreach ($variants as $v) {
+            $route = ['from' => $v['f'], 'to' => $v['t'], 'dep' => self::hm($v['s']), 'arr' => self::hm($v['e']), 'stops' => count($v['via'])];
+            foreach (['routes' => json_encode([$route, $v['via']]), 'sets' => $v['k']] as $type => $key) {
+                $groups[$v['n']][$type][$key] ??= ($type === 'routes' ? $route : ['kind' => $v['k']]) + ['d' => []];
+                array_push($groups[$v['n']][$type][$key]['d'], ...$v['d']);
+            }
+        }
+        $out = [];
+        foreach ($groups as $number => $types) {
+            foreach ($types as $type => $entries) {
+                $list = [];
+                foreach ($entries as $e) {
+                    $d = array_values(array_unique($e['d']));
+                    sort($d);
+                    $days = self::describe($d, $calendar, $start);
+                    unset($e['d']);
+                    $list[] = $e + ['vw' => $days['vw'], 'days' => $days['label'], 'first' => $d[0]];
+                }
+                usort($list, static fn (array $a, array $b): int => [$a['first'], $a['dep'] ?? ''] <=> [$b['first'], $b['dep'] ?? '']);
+                $out[(string) $number][$type] = array_map(static function (array $e): array {
+                    unset($e['first']);
+
+                    return $e;
+                }, $list);
+            }
         }
 
         return $out;
@@ -127,13 +189,32 @@ final class KwTrains
      * wyjątków — w jego własnym okresie („od 26.06 do 29.08: w soboty i niedziele”, „od 14.03: codziennie”).
      * @param list<int> $dates RRRRMMDD rosnąco
      * @param list<array{0: int, 1: int, 2: int}> $calendar dni rozkładu: [RRRRMMDD, rodzaj dnia, dzień tygodnia]
-     * @return array{label: string, days: list<int>} days: zwykłe rodzaje dni — 1–7 = pn–nd, 0 = święta
+     * @param int|null $start początek rozkładu rocznego (RRRRMMDD) dla zapisu vagonWEB, gdy kalendarz zaczyna się później
+     * @return array{label: string, days: list<int>, vw: string} days: zwykłe rodzaje dni — 1–7 = pn–nd, 0 = święta; vw: zapis vagonWEB
      */
-    public static function describe(array $dates, array $calendar): array
+    public static function describe(array $dates, array $calendar, ?int $start = null): array
     {
         if ($dates === []) {
-            return ['label' => 'nie kursuje', 'days' => []];
+            return ['label' => 'nie kursuje', 'days' => [], 'vw' => ''];
         }
+        [$p, $from, $to] = self::best($dates, $calendar);
+        $span = trim(($from !== null ? 'od ' . self::dm($from) : '') . ($to !== null ? ' do ' . self::dm($to) : ''));
+        // vagonWEB: święta to zwykłe dni tygodnia, a wyjątki wypisane datami (bez znaków świąt, których zapisu nie znamy)
+        $plain = array_map(static fn (array $c): array => [$c[0], $c[2], $c[2]], $calendar);
+        [$v, $vFrom, $vTo] = self::best($dates, $plain);
+        $range = $vFrom === null && $vTo === null ? null : [$vFrom ?? min($start ?? PHP_INT_MAX, $calendar[0][0]), $vTo ?? end($calendar)[0]];
+
+        return ['label' => ($span !== '' ? $span . ': ' : '') . $p['label'], 'days' => $p['days'], 'vw' => self::vagonweb($v, $range)];
+    }
+
+    /**
+     * Wzór dni na cały rozkład albo na własny okres kursowania, jeśli tak prościej.
+     * @param list<int> $dates
+     * @param list<array{0: int, 1: int, 2: int}> $calendar
+     * @return array{0: array<string, mixed>, 1: int|null, 2: int|null} wzór, początek i koniec okresu (null = od początku / do końca rozkładu)
+     */
+    private static function best(array $dates, array $calendar): array
+    {
         $runs = array_flip($dates);
         $whole = self::pattern($runs, $calendar);
         $days = array_column($calendar, 0);
@@ -142,12 +223,77 @@ final class KwTrains
         $own = self::pattern($runs, array_slice($calendar, $a, $b - $a + 1));
         // okres krótszy niż tydzień to nie wzór dni tygodnia („tylko 19.12–20.12”, nie „w soboty i niedziele”)
         if ($b - $a >= 6 && $own['cost'] < $whole['cost']) {
-            $span = trim(($dates[0] !== $days[0] ? 'od ' . self::dm($dates[0]) : '') . (end($dates) !== end($days) ? ' do ' . self::dm(end($dates)) : ''));
-
-            return ['label' => ($span !== '' ? $span . ': ' : '') . $own['label'], 'days' => $own['days']];
+            return [$own, $dates[0] !== $days[0] ? $dates[0] : null, end($dates) !== end($days) ? end($dates) : null];
         }
 
-        return ['label' => $whole['label'], 'days' => $whole['days']];
+        return [$whole, null, null];
+    }
+
+    /**
+     * Zapis słowny ważności jak w edytorze vagonWEB („kursuje w (5), (6) 18.XII.-26.III., nie kursuje 25.XII.”).
+     * @param array<string, mixed> $p wynik pattern() na kalendarzu bez świąt
+     * @param array{0: int, 1: int}|null $range własny okres kursowania
+     */
+    private static function vagonweb(array $p, ?array $range): string
+    {
+        if ($p['only'] !== null) {
+            return 'kursuje ' . self::vwSpans($p['only']);
+        }
+        $r = $range === null ? '' : self::vwSpans([$range]);
+        $text = 'kursuje ' . ($p['days'] === [1, 2, 3, 4, 5, 6, 7] ? ($r !== '' ? $r : 'codziennie') : trim('w ' . self::vwDays($p['days']) . ' ' . $r));
+        if ($p['missing'] !== []) {
+            $text .= ', nie kursuje ' . self::vwSpans($p['missing']);
+        }
+        if ($p['extra'] !== []) {
+            $text .= ', ' . self::VW_ALSO . ' ' . self::vwSpans($p['extra']);
+        }
+
+        return $text;
+    }
+
+    /** [1,2,3,4,5,7] → „(1)-(5), (7)”, [5,6] → „(5), (6)” @param list<int> $week */
+    private static function vwDays(array $week): string
+    {
+        $parts = [];
+        $run = [];
+        foreach ([...$week, 99] as $d) {
+            if ($run !== [] && $d !== end($run) + 1) {
+                $parts[] = count($run) >= 3 ? '(' . $run[0] . ')-(' . end($run) . ')' : implode(', ', array_map(static fn (int $x): string => '(' . $x . ')', $run));
+                $run = [];
+            }
+            $run[] = $d;
+        }
+
+        return implode(', ', $parts);
+    }
+
+    /** @param list<array{0: int, 1: int}> $spans → „24.XII.-26.XII., 1.I.” */
+    private static function vwSpans(array $spans): string
+    {
+        $date = static fn (int $ymd): string => $ymd % 100 . '.' . self::ROMAN[intdiv($ymd, 100) % 100 - 1] . '.';
+
+        return implode(', ', array_map(static fn (array $s): string => $s[0] === $s[1] ? $date($s[0]) : $date($s[0]) . '-' . $date($s[1]), $spans));
+    }
+
+    /**
+     * Kategoria i nazwa z rozkładu mkuran (ok. 30 dni naprzód; w rozkładzie KW ich nie ma): numer => {category, name}.
+     * Nazwa z numeru handlowego („77149 Calisia”), inaczej z pola nazwy („PKM1/PKM2”).
+     * @return array<string, array{category: string|null, name: string|null}>
+     */
+    private static function mkuranNames(): array
+    {
+        $out = [];
+        try {
+            $rows = (new Timetable())->pdo()->query("SELECT n.number, t.short_name, t.name, t.category FROM trip_numbers n JOIN trips t ON t.trip_id = n.trip_id WHERE t.agency = 'KW'");
+            foreach ($rows ?: [] as $r) {
+                $own = trim((string) preg_replace('#^[\d/\s]+#', '', (string) $r['short_name']));
+                $out[(string) $r['number']] ??= ['category' => $r['category'] ?: null, 'name' => $own !== '' ? $own : ($r['name'] ?: null)];
+            }
+        } catch (Throwable) {
+            // bez bazy rozkładu: kategorię i nazwę wpisuje się ręcznie
+        }
+
+        return $out;
     }
 
     /** @return list<array{0: int, 1: int, 2: int}> dni od–do: [RRRRMMDD, rodzaj dnia (0 = święto, 1–7 = pn–nd), dzień tygodnia 1–7] */
@@ -246,7 +392,8 @@ final class KwTrains
     /**
      * @param array<int, int> $runs RRRRMMDD => cokolwiek
      * @param list<array{0: int, 1: int, 2: int}> $calendar
-     * @return array{label: string, days: list<int>, cost: int} cost: liczba wyjątków (odcinków dat) — im mniej, tym prostszy opis
+     * @return array{label: string, days: list<int>, cost: int, missing: list<array{0: int, 1: int}>, extra: list<array{0: int, 1: int}>, only: list<array{0: int, 1: int}>|null}
+     *   cost: liczba wyjątków (odcinków dat) — im mniej, tym prostszy opis; only: same daty zamiast wzoru
      */
     private static function pattern(array $runs, array $calendar): array
     {
@@ -277,13 +424,13 @@ final class KwTrains
                 self::extend($spans, $open, $ymd, isset($runs[$ymd]));
             }
 
-            return ['label' => 'tylko ' . self::spans($spans), 'days' => [], 'cost' => count($spans)];
+            return ['label' => 'tylko ' . self::spans($spans), 'days' => [], 'cost' => count($spans), 'missing' => [], 'extra' => [], 'only' => $spans];
         }
         $label = self::daysName($usual, $holidayOnUsual)
             . ($missing !== [] ? ', oprócz ' . self::spans($missing) : '')
             . ($extra !== [] ? ', także ' . self::spans($extra) : '');
 
-        return ['label' => $label, 'days' => $usual, 'cost' => $cost];
+        return ['label' => $label, 'days' => $usual, 'cost' => $cost, 'missing' => $missing, 'extra' => $extra, 'only' => null];
     }
 
     /**

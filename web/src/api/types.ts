@@ -359,6 +359,20 @@ export interface KwTrain {
   last: string
   /** numery tablic Sieciowego Rozkładu Jazdy */
   tables: string[]
+  /** z rozkładu mkuran (ok. 30 dni naprzód): Os, OsP, Os/OsP; null — pociągu tam nie ma */
+  category: string | null
+  /** nazwa handlowa („Calisia”) albo linie PKM („PKM4/PKM2”) */
+  name: string | null
+  /** linie PKM w kolejności jazdy */
+  lines: string[]
+}
+
+/** Wpisy do edytora vagonWEB dla jednego numeru; vw = ważność w zapisie słownym („kursuje w (1)-(5), nie kursuje 6.I.”), days = to samo po naszemu. */
+export interface KwVagonweb {
+  /** trasy: ta sama relacja, postoje i godziny co do minuty */
+  routes: { from: string; to: string; dep: string; arr: string; stops: number; vw: string; days: string }[]
+  /** zestawienia: rodzaj pojazdu w zapisie KW („EZT”, „SZYNOBUS/BUS”) */
+  sets: { kind: string; vw: string; days: string }[]
 }
 
 export interface KwTrainsReport {
@@ -366,6 +380,8 @@ export interface KwTrainsReport {
   period: { from: string; to: string } | null
   srj: { valid: string | null; updated: string | null; tables: Record<string, string> }
   trains: KwTrain[]
+  /** numer pociągu (jak w trains) → wpisy do vagonWEB */
+  vagonweb: Record<string, KwVagonweb>
 }
 
 export interface AdminSession {

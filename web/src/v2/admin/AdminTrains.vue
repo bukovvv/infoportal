@@ -97,7 +97,7 @@ const count = (trains: { number: string }[]) => new Set(trains.map((t) => t.numb
     </div>
 
     <aside v-if="mdAndUp" class="plyta poc-adm-panel" aria-label="Wybrana grupa">
-      <KwTrainGroup v-if="shown && report" :key="shown.key" :group="shown" :tables="report.srj.tables" />
+      <KwTrainGroup v-if="shown && report" :key="shown.key" :group="shown" :report="report" />
       <p v-else class="adm-pusto">Wybierz relację albo tablicę z listy.</p>
     </aside>
   </div>
@@ -108,7 +108,7 @@ const count = (trains: { number: string }[]) => new Set(trains.map((t) => t.numb
         <span class="uchwyt-adm" aria-hidden="true" />
         <v-btn class="drugi-btn" icon="close" aria-label="Zamknij" @click="close" />
       </div>
-      <KwTrainGroup :key="selected.key" :group="selected" :tables="report.srj.tables" />
+      <KwTrainGroup :key="selected.key" :group="selected" :report="report" />
     </div>
   </v-bottom-sheet>
 </template>

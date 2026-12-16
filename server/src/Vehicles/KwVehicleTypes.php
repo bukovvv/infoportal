@@ -52,8 +52,9 @@ final class KwVehicleTypes
         $data = Realtime::readJson($file);
         $part = Config::path('region_storage') . '/kw-gtfs.zip.part';
         try {
-            // wykaz pociągów (KwTrains) powstaje z tego samego pliku — bez wykazu pobieramy całość
-            $headers = !$force && isset($data['trains']) && is_file(KwTrains::file()) && !empty($data['lastModified']) ? ['If-Modified-Since: ' . $data['lastModified']] : [];
+            // wykaz pociągów (KwTrains) powstaje z tego samego pliku — bez wykazu albo w starym układzie pobieramy całość
+            $current = (Realtime::readJson(KwTrains::file())['version'] ?? 0) === KwTrains::VERSION;
+            $headers = !$force && isset($data['trains']) && $current && !empty($data['lastModified']) ? ['If-Modified-Since: ' . $data['lastModified']] : [];
             $response = HttpClient::get($url, $headers, 60, $part);
             if ($response['status'] === 304) {
                 $log('Rodzaje pojazdów KW: bez zmian');
@@ -74,7 +75,7 @@ final class KwVehicleTypes
             ]);
             $log('Rodzaje pojazdów KW: ' . count($trains) . ' numerów pociągów');
             $list = KwTrains::build($src);
-            Storage::writeJson(KwTrains::file(), ['builtAt' => Clock::now()->format(DATE_ATOM), 'trains' => $list]);
+            Storage::writeJson(KwTrains::file(), ['version' => KwTrains::VERSION, 'builtAt' => Clock::now()->format(DATE_ATOM), 'trains' => $list]);
             $log('Wykaz pociągów KW: ' . count($list) . ' wariantów');
         } catch (Throwable $e) {
             // stare dane zostają — rodzaj pojazdu to tylko dodatek
