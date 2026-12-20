@@ -140,6 +140,16 @@ const destBlock = computed(() => {
   return t ? { label: plan.value?.phase === 'done' ? `dojechał · ${short(s.station.name)}` : short(s.station.name), time: t.best, platform: s.platform } : null
 })
 
+/** Postęp kursu 0–100 % według godzin odjazdu i przyjazdu (pasek w nagłówku jak w Tarczy 2.0). */
+const progress = computed(() => {
+  const a = timeOf(0)
+  const b = timeOf(last.value)
+  if (!a || !b || last.value < 1) return 0
+  const m0 = minutesUntil(a.best, now.value)
+  const m1 = minutesUntil(b.best, now.value)
+  return m1 <= m0 ? 0 : Math.round(Math.min(1, Math.max(0, -m0 / (m1 - m0))) * 100)
+})
+
 /** „Teraz” na osi: w drodze — między stacjami, na stacji — nazwa. */
 const nowText = computed(() => {
   const p = plan.value
@@ -211,6 +221,13 @@ function share() {
           <span v-if="destBlock && nextBlock" class="arr">przyjazd <strong>{{ clock(destBlock.time) }}</strong></span>
           <span v-else-if="destBlock" class="arr"><strong>{{ clock(destBlock.time) }}</strong><template v-if="destBlock.platform"> · peron {{ destBlock.platform }}</template></span>
         </p>
+        <div v-if="stops.length > 1" class="bieg-wrap">
+          <div class="bieg" :style="{ '--c': color, '--p': `${progress}%` }"><i /></div>
+          <div class="ends">
+            <span><b>{{ clock(timeOf(0)?.best) }}</b><br>{{ short(stops[0].station.name) }}</span>
+            <span class="r"><b>{{ clock(timeOf(last)?.best) }}</b><br>{{ short(stops[last].station.name) }}</span>
+          </div>
+        </div>
         <div class="acts">
           <button v-if="trip.shape.length || trip.stops.length > 1" type="button" class="act" @click="emit('fit')"><v-icon icon="route" size="18" />Cała trasa</button>
           <button type="button" class="act" @click="share"><v-icon icon="share" size="18" />Udostępnij</button>
@@ -287,12 +304,11 @@ function share() {
 </template>
 
 <style scoped>
-/* na komputerze na środku mapy przy dolnej krawędzi, na telefonie na całą szerokość */
+/* na komputerze karta po prawej obok przycisków (jak panel stacji i makieta 2.0), na telefonie od dołu na całą szerokość */
 .map-train {
-  position: absolute; z-index: 3; left: 50%; bottom: 0; transform: translateX(-50%); width: min(580px, calc(100% - 160px)); max-height: min(64%, 600px);
-  display: flex; flex-direction: column; overflow: hidden; border-radius: var(--kw-r-xl) var(--kw-r-xl) 0 0;
-  background: rgb(var(--v-theme-surface)); box-shadow: 0 -4px 22px rgb(0 0 0 / .24);
-  /* wysuwanie, zwijanie i powrót po przeciągnięciu: translate (transform zajmuje wyśrodkowanie na komputerze) */
+  position: absolute; z-index: 3; right: 80px; bottom: 16px; width: 400px; max-height: calc(100% - 32px);
+  display: flex; flex-direction: column; overflow: hidden; border-radius: var(--kw-r-l);
+  background: rgb(var(--v-theme-surface)); box-shadow: 0 2px 6px rgb(0 0 0 / .2), 0 16px 48px rgb(0 0 0 / .28);
   transition: translate .34s cubic-bezier(.2, 0, 0, 1);
 }
 /* zwinięty: widać sam nagłówek, reszta pod krawędzią mapy */
@@ -301,8 +317,20 @@ function share() {
 .map-train.sheet-enter-from, .map-train.sheet-leave-to { translate: 0 100%; }
 .map-train.sheet-leave-active { transition-duration: .24s; transition-timing-function: cubic-bezier(.3, 0, .8, .15); }
 .map-train.pending .band > *:not(.handle), .map-train.pending .body { opacity: .55; transition: opacity .15s; }
-/* lista pociągów otwarta z lewej (komputer) — panel na środku pozostałej części mapy */
-.map-train.beside-list { left: calc(376px + (100% - 456px) / 2); width: min(560px, calc(100% - 488px)); }
+/* nagłówek jak ciemna płyta Tarczy 2.0: pasek postępu kursu w kolorze linii, godziny końców */
+.band { background: rgb(var(--v-theme-band)); color: rgb(var(--v-theme-on-band)); border-bottom: 0 !important; padding-top: 2px; }
+.band .status, .band .close { color: color-mix(in srgb, rgb(var(--v-theme-on-band)) 72%, transparent); }
+.band .arr strong { color: rgb(var(--v-theme-on-band)); }
+.band .handle span { background: color-mix(in srgb, rgb(var(--v-theme-on-band)) 35%, transparent); }
+.band .act { background: color-mix(in srgb, rgb(var(--v-theme-on-band)) 14%, transparent); color: inherit; }
+.band .act:hover { background: color-mix(in srgb, rgb(var(--v-theme-on-band)) 22%, transparent); }
+.bieg-wrap { margin: 4px 8px 2px 0; }
+.bieg { position: relative; height: 8px; margin: 6px 9px; border-radius: 4px; background: color-mix(in srgb, rgb(var(--v-theme-on-band)) 20%, transparent); }
+.bieg::before { content: ''; position: absolute; inset: 0 auto 0 0; width: var(--p); border-radius: 4px; background: var(--c); }
+.bieg i { position: absolute; top: 50%; left: var(--p); width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: rgb(var(--v-theme-on-band)); border: 5px solid var(--c); box-sizing: border-box; }
+.ends { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; color: color-mix(in srgb, rgb(var(--v-theme-on-band)) 72%, transparent); }
+.ends b { font-size: 15px; color: rgb(var(--v-theme-on-band)); }
+.ends .r { text-align: right; }
 /* nagłówek (wariant A z makiet 2026-11-11, „kompakt”): na tle panelu, bez osobnego bloku; tytuł, linia stanu, małe pigułki */
 .band {
   flex: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 2px 8px 12px 16px;
@@ -374,7 +402,7 @@ function share() {
 .src { margin-top: 8px; color: rgb(var(--v-theme-on-surface-variant)); }
 
 @media (max-width: 839px) {
-  .map-train { left: 0; right: 0; transform: none; width: auto; max-height: 62%; }
+  .map-train { left: 0; right: 0; bottom: 0; width: auto; max-height: 62%; border-radius: var(--kw-r-xl) var(--kw-r-xl) 0 0; box-shadow: 0 -4px 22px rgb(0 0 0 / .24); }
   .band { padding: 2px 6px 10px 14px; }
   .act { padding: 0 8px; }
 }

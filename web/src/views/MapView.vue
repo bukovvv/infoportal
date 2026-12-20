@@ -378,13 +378,13 @@ const trainPanel = computed(() => !!selectedKey.value && !!(routeTrip.value || t
 /** Widoczna wysokość panelu pociągu — mierzona wprost (świeża także zaraz po wysunięciu). */
 const trainSheetHeight = () => (trainPanel.value ? trainSheet.value?.visibleHeight() ?? sheetHeight.value : 0)
 
-/** Marginesy na panel listy, panel pociągu (na środku u dołu) i panel stacji, zmniejszane proporcjonalnie w małych oknach. */
+/** Marginesy na panel listy oraz panel pociągu lub stacji (po prawej), zmniejszane proporcjonalnie w małych oknach. */
 function padding() {
   const w = container.value?.clientWidth ?? 800
   const h = container.value?.clientHeight ?? 600
   const sheet = trainPanel.value ? trainSheetHeight() + 24 : 0
   const p = mdAndUp.value
-    ? { left: listOpen.value ? 400 : 60, right: info.value ? 480 : 80, top: 72, bottom: Math.max(40, sheet) }
+    ? { left: listOpen.value ? 400 : 60, right: info.value || (trainPanel.value && !panelCollapsed.value) ? 510 : 80, top: 72, bottom: 40 }
     : { left: 24, right: 72, top: 64, bottom: info.value ? 420 : sheet || (listOpen.value ? 360 : 40) }
   const kx = Math.min(1, (w * 0.7) / (p.left + p.right))
   const ky = Math.min(1, (h * 0.8) / (p.top + p.bottom))
@@ -607,8 +607,8 @@ function resetFilters() {
 </script>
 
 <template>
-  <div class="map-screen" :style="{ '--train-sheet': trainPanel && mdAndUp ? `${sheetHeight + 16}px` : '0px' }">
-    <div ref="container" class="map" role="region" :aria-label="`Mapa pociągów ${region.inName}`" />
+  <div class="map-screen" :style="{ '--train-sheet': trainPanel && mdAndUp ? `${sheetHeight + 32}px` : '0px' }">
+    <div ref="container" class="map" :class="{ dark }" role="region" :aria-label="`Mapa pociągów ${region.inName}`" />
     <v-alert v-if="mapError" color="error-container" icon="error" class="map-error">{{ mapError }}</v-alert>
 
     <div class="fabs top">
@@ -639,7 +639,7 @@ function resetFilters() {
       v-show="mdAndUp || (!info && (!selectedKey || panelCollapsed))"
       class="fabs bottom"
       :class="{ raised: listOpen && !mdAndUp }"
-      :style="!mdAndUp && trainPanel ? { bottom: `${sheetHeight + 16}px` } : undefined"
+      :style="!mdAndUp && trainPanel ? { bottom: `${sheetHeight + 32}px` } : undefined"
     >
       <template v-if="mdAndUp">
         <v-btn icon="add" color="surface-container-high" size="44" elevation="3" aria-label="Przybliż" @click="zoom(1)" />
@@ -687,7 +687,6 @@ function resetFilters() {
         :error="tripError"
         :collapsed="panelCollapsed"
         :pending="!!routeTrip && routeTrip.key !== selectedKey && !selectedKey?.startsWith('gps:')"
-        :class="{ 'beside-list': listOpen && mdAndUp }"
         @close="clearSelection"
         @collapse="panelCollapsed = $event"
         @fit="fitTrip"
@@ -728,7 +727,7 @@ function resetFilters() {
 /* panel stacji / utrudnienia (MapStationSheet, MapNoticeSheet): na komputerze karta po prawej, na telefonie od dołu */
 /* (komputer) nad panelem pociągu, który zostaje na dole (--train-sheet = jego wysokość) */
 .map-sheet {
-  position: absolute; z-index: 4; top: 16px; right: 80px; width: 380px; max-height: calc(100% - 32px - var(--train-sheet, 0px)); overflow: auto; box-sizing: border-box; padding: 16px;
+  position: absolute; z-index: 4; top: 16px; right: 80px; width: 400px; max-height: calc(100% - 32px - var(--train-sheet, 0px)); overflow: auto; box-sizing: border-box; padding: 16px;
   border-radius: var(--kw-r-l); background: rgb(var(--v-theme-surface)); box-shadow: 0 2px 6px rgb(0 0 0 / .2), 0 8px 24px rgb(0 0 0 / .15);
   transition: translate .3s cubic-bezier(.2, 0, 0, 1), opacity .2s;
 }
@@ -752,15 +751,15 @@ function resetFilters() {
 
 /* pastylki pociągów (znaczniki HTML MapLibre, tworzone w syncTrains): kolor linii, kierunek, ikona, numer */
 .map :deep(.train-pill) {
-  position: relative; display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px 0 3px; border: 0; border-radius: 13px; cursor: pointer;
-  background: rgb(var(--v-theme-inverse-surface)); color: rgb(var(--v-theme-on-inverse-surface));
-  font: 800 12px/1 var(--kw-font); font-variant-numeric: tabular-nums; white-space: nowrap;
-  box-shadow: 0 0 0 1.5px rgb(var(--v-theme-surface)), 0 1px 4px rgb(0 0 0 / .35); transition: opacity .15s, transform .15s;
+  position: relative; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 9px 0 3px; border: 0; border-radius: 13px; cursor: pointer;
+  background: color-mix(in srgb, rgb(var(--v-theme-surface)) 86%, rgb(var(--v-theme-on-surface))); color: rgb(var(--v-theme-on-surface));
+  font: 700 12px/1 var(--kw-font); font-variant-numeric: tabular-nums; white-space: nowrap;
+  box-shadow: 0 0 0 1px color-mix(in srgb, rgb(var(--v-theme-on-surface)) 10%, transparent), 0 2px 6px rgb(0 0 0 / .18); transition: opacity .15s, transform .15s;
 }
 .map :deep(.train-pill svg) { width: 14px; height: 14px; fill: currentColor; flex: none; }
 /* kółko linii: strzałka kierunku (albo ikona pojazdu, gdy stoi) na kolorze linii */
 .map :deep(.train-pill .arr), .map :deep(.train-pill.still .veh) {
-  width: 20px; height: 20px; padding: 3px; border-radius: 50%; background: var(--c); fill: var(--on); box-sizing: border-box;
+  width: 20px; height: 20px; padding: 3px; border-radius: 50%; background: var(--c); fill: var(--on); box-sizing: border-box; box-shadow: 0 0 0 2px rgb(var(--v-theme-surface));
 }
 .map :deep(.train-pill .arr) { padding: 3.5px; transform: rotate(var(--bearing)); }
 .map :deep(.train-pill .arr path) { fill: none; stroke: var(--on); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
@@ -768,11 +767,12 @@ function resetFilters() {
 /* ikona pojazdu w pastylce tylko dla autobusu zastępczego (i w kółku stojącego pojazdu) */
 .map :deep(.train-pill .veh) { display: none; }
 .map :deep(.train-pill.bus .veh), .map :deep(.train-pill.still .veh) { display: block; }
-/* opóźnienie: żółta plakietka w rogu */
+/* opóźnienie: bursztynowa plakietka w pastylce */
 .map :deep(.train-pill .late) {
-  position: absolute; top: -9px; right: -8px; height: 16px; padding: 0 5px; border-radius: 8px; font-size: 10px; line-height: 16px;
-  background: #F5B83D; color: #2E1A00; box-shadow: 0 0 0 1.5px rgb(var(--v-theme-surface));
+  margin-right: -4px; padding: 2px 5px; border-radius: 7px; font-size: 11px; line-height: 1;
+  background: color-mix(in srgb, #F2B95C 28%, transparent); color: #9A5200;
 }
+.map.dark :deep(.train-pill .late) { color: #F2B95C; }
 .map :deep(.train-pill .late:empty) { display: none; }
 /* kierunek przy kółku: trójkąt na obwodzie (tylko w trybie compact) */
 .map :deep(.train-pill .orbit) { display: none; position: absolute; inset: -1px; transform: rotate(var(--bearing)); pointer-events: none; }
@@ -782,7 +782,7 @@ function resetFilters() {
 }
 .map :deep(.train-pill:hover) { transform: scale(1.08); }
 .map :deep(.train-pill:focus-visible) { outline: 3px solid rgb(var(--v-theme-primary)); outline-offset: 2px; }
-.map :deep(.train-pill.selected) { transform: scale(1.15); box-shadow: 0 0 0 2px rgb(var(--v-theme-surface)), 0 0 0 4.5px rgb(var(--v-theme-primary)), 0 2px 8px rgb(0 0 0 / .4); }
+.map :deep(.train-pill.selected) { transform: scale(1.15); box-shadow: 0 0 0 2.5px rgb(var(--v-theme-on-surface)), 0 4px 14px rgb(0 0 0 / .28); }
 .map :deep(.train-pill.dim) { opacity: .35; }
 .map :deep(.train-marker:hover), .map :deep(.train-marker:focus-within) { z-index: 10 !important; }
 /* zasłonięta przez inną (layoutPills): kółko z ikoną i trójkątem kierunku, numer po najechaniu */
@@ -792,7 +792,7 @@ function resetFilters() {
 .map :deep(.train-pill.compact .orbit) { display: block; }
 .map :deep(.train-pill.compact.still .orbit) { display: none; }
 .map :deep(.train-pill.compact:hover), .map :deep(.train-pill.compact:focus-visible) {
-  width: auto; height: 26px; padding: 0 10px 0 3px; border-radius: 13px; background: rgb(var(--v-theme-inverse-surface)); color: rgb(var(--v-theme-on-inverse-surface));
+  width: auto; height: 26px; padding: 0 10px 0 3px; border-radius: 13px; background: color-mix(in srgb, rgb(var(--v-theme-surface)) 86%, rgb(var(--v-theme-on-surface))); color: rgb(var(--v-theme-on-surface));
 }
 .map :deep(.train-pill.compact:hover .no), .map :deep(.train-pill.compact:hover .arr) { display: inline; }
 .map :deep(.train-pill.compact:hover .veh) { display: none; }

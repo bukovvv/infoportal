@@ -25,13 +25,13 @@ interface Palette {
 
 const palettes: Record<'light' | 'dark', Palette> = {
   light: {
-    bg: '#F4F2F1', land: '#EFEBEA', wood: '#E7E8E0', water: '#D5DEE4', road: '#FFFFFF', roadCasing: '#E3DDDC',
-    rail: '#CBC3C2', boundary: '#ABA1A0', label: '#4A4142', labelMuted: '#7F7475', halo: '#F4F2F1',
+    bg: '#FBFBFC', land: '#FBFBFC', wood: '#EFF1F4', water: '#E2E6EB', road: '#EFF1F4', roadCasing: '#D5DAE1',
+    rail: '#D5DAE1', boundary: '#5A626E', label: '#5A626E', labelMuted: '#5A626E', halo: '#FBFBFC',
     network: '#8F8383', ontime: '#1F8A4C', late: '#E08600', est: '#5E7CA8',
   },
   dark: {
-    bg: '#151111', land: '#1A1515', wood: '#191915', water: '#111A20', road: '#2D2727', roadCasing: '#221D1D',
-    rail: '#463D3D', boundary: '#5A4F4F', label: '#D6CCCC', labelMuted: '#968A8A', halo: '#151111',
+    bg: '#0E1013', land: '#0E1013', wood: '#181B20', water: '#252930', road: '#181B20', roadCasing: '#343943',
+    rail: '#343943', boundary: '#A3ABB7', label: '#A3ABB7', labelMuted: '#A3ABB7', halo: '#0E1013',
     network: '#8F8383', ontime: '#6FCF8E', late: '#F5B83D', est: '#8FAEDB',
   },
 }
