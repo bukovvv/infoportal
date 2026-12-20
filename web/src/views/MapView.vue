@@ -116,7 +116,7 @@ function refreshRoute() {
   ;(map.getSource('kw-route-stops') as GeoJSONSource | undefined)?.setData(routeStopsGeoJson())
   if (map.getLayer('kw-network')) map.setPaintProperty('kw-network', 'line-opacity', routeTrip.value ? 0.3 : 0.9)
   if (map.getLayer('kw-network-partner')) map.setPaintProperty('kw-network-partner', 'line-opacity', routeTrip.value ? 0.2 : 0.45)
-  if (map.getLayer('kw-alert')) map.setPaintProperty('kw-alert', 'line-opacity', routeTrip.value ? 0.3 : 1)
+  if (map.getLayer('kw-alert')) map.setPaintProperty('kw-alert', 'line-opacity', routeTrip.value ? 0.18 : 0.42)
   // trasa wybranego kursu w kolorze jego linii (jak kółko w pastylce), autobus i brak koloru — kolor akcji
   const trip = routeTrip.value
   const color = trip && !trip.isBus && trip.route?.color ? trip.route.color : colors().primary
@@ -267,13 +267,11 @@ function addOverlays() {
   map.addLayer({ id: 'kw-network', type: 'line', source: 'kw-network', filter: ['all', ['!', ['get', 'bus']], ['!=', ['get', 'partner'], true]],
     layout: { 'line-cap': 'round', 'line-join': 'round', 'line-sort-key': ['get', 'rank'] },
     paint: { 'line-color': ['coalesce', ['get', 'color'], c.network], 'line-opacity': routeTrip.value ? 0.3 : 0.9, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 2.5, 11, 4, 14, 6] } })
-  // utrudnienia: przerywana kreska na linii (pod spodem jasna obwódka), stacje — żółty pierścień
-  map.addLayer({ id: 'kw-alert-casing', type: 'line', source: 'kw-alerts', filter: ['!=', ['geometry-type'], 'Point'], layout: { 'line-cap': 'round', 'line-join': 'round' },
-    paint: { 'line-color': c.halo, 'line-opacity': 0.75, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 6, 12, 11] } })
-  map.addLayer({ id: 'kw-alert', type: 'line', source: 'kw-alerts', filter: ['!=', ['geometry-type'], 'Point'], layout: { 'line-join': 'round' },
-    paint: { 'line-color': ['case', ['get', 'danger'], c.error, warn], 'line-opacity': routeTrip.value ? 0.3 : 1, 'line-dasharray': [1.6, 1.2], 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 3, 12, 6] } })
+  // utrudnienia: miękka poświata pod linią (żółta, przy poważnych czerwona) — linia zostaje w swoim kolorze; stacje — półprzezroczyste koło z obwódką
+  map.addLayer({ id: 'kw-alert', type: 'line', source: 'kw-alerts', filter: ['!=', ['geometry-type'], 'Point'], layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: { 'line-color': ['case', ['get', 'danger'], c.error, warn], 'line-opacity': routeTrip.value ? 0.18 : 0.42, 'line-blur': 3, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 12, 12, 22] } }, 'kw-network-partner')
   map.addLayer({ id: 'kw-alert-points', type: 'circle', source: 'kw-alerts', filter: ['==', ['geometry-type'], 'Point'],
-    paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 6, 12, 10], 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': ['case', ['get', 'danger'], c.error, warn], 'circle-stroke-width': 3 } })
+    paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 9, 12, 15], 'circle-color': ['case', ['get', 'danger'], c.error, warn], 'circle-opacity': 0.3, 'circle-stroke-color': ['case', ['get', 'danger'], c.error, warn], 'circle-stroke-width': 2 } })
   map.addLayer({ id: 'kw-route-casing', type: 'line', source: 'kw-route', layout: { 'line-cap': 'round', 'line-join': 'round' },
     paint: { 'line-color': c.halo, 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 7, 12, 11] } })
   map.addLayer({ id: 'kw-route', type: 'line', source: 'kw-route', layout: { 'line-cap': 'round', 'line-join': 'round' },
@@ -325,6 +323,9 @@ function syncAlerts() {
   for (const mark of marks.value) {
     let m = alertMarkers.get(mark.notice.id)
     if (!m) {
+      // MapLibre ustawia pozycję przez transform kontenera — wygląd i animacje tylko w przycisku w środku
+      const holder = document.createElement('div')
+      holder.className = 'alert-marker'
       const el = document.createElement('button')
       el.type = 'button'
       el.innerHTML = svg('warning-fill', 'ic')
@@ -333,12 +334,13 @@ function syncAlerts() {
         const n = notices.list.find((x) => x.id === mark.notice.id)
         if (n) openInfo({ kind: 'notice', notice: n })
       })
-      m = new Marker({ element: el, anchor: 'center' }).setLngLat(mark.at).addTo(map)
+      holder.appendChild(el)
+      m = new Marker({ element: holder, anchor: 'center' }).setLngLat(mark.at).addTo(map)
       alertMarkers.set(mark.notice.id, m)
     } else {
       m.setLngLat(mark.at)
     }
-    const el = m.getElement()
+    const el = m.getElement().querySelector('button')!
     el.className = `alert-badge ${mark.notice.severity}`
     el.classList.toggle('selected', info.value?.kind === 'notice' && info.value.notice.id === mark.notice.id)
     el.setAttribute('aria-label', `Utrudnienie: ${mark.notice.title}`)
@@ -554,7 +556,7 @@ onMounted(async () => {
     // panel pociągu zwija do nagłówka, a zwinięty — kończy pokazywanie kursu
     m.on('click', (e) => {
       // dotknięcie pastylki / znaczka ⚠ dociera też tutaj — obsługuje je sam znacznik
-      if ((e.originalEvent.target as HTMLElement | null)?.closest?.('.train-marker, .alert-badge')) return
+      if ((e.originalEvent.target as HTMLElement | null)?.closest?.('.train-marker, .alert-marker')) return
       const id = m.getLayer('kw-stations-hit') ? m.queryRenderedFeatures(e.point, { layers: ['kw-stations-hit'] })[0]?.properties?.id : undefined
       const station = id ? stations.byId.get(String(id)) : undefined
       if (station) return openInfo({ kind: 'station', station })
@@ -798,16 +800,17 @@ function resetFilters() {
 .map :deep(.train-pill.compact:hover .veh) { display: none; }
 .map :deep(.train-pill.compact:hover .orbit) { display: none; }
 
-/* znaczek utrudnienia na linii / stacji (syncAlerts) */
+/* znaczek utrudnienia na linii / stacji (syncAlerts): kontener .alert-marker należy do MapLibre, wygląd w przycisku */
+.map :deep(.alert-marker:hover), .map :deep(.alert-marker:focus-within) { z-index: 9 !important; }
 .map :deep(.alert-badge) {
-  display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
-  background: #F5B83D; color: #2E1A00; box-shadow: 0 0 0 2px rgb(var(--v-theme-surface)), 0 2px 5px rgb(0 0 0 / .3); transition: transform .15s;
+  display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  background: #F2B95C; color: #3A2400; box-shadow: 0 0 0 2.5px rgb(var(--v-theme-surface)), 0 2px 6px rgb(0 0 0 / .3); transition: transform .15s;
 }
 .map :deep(.alert-badge.danger) { background: rgb(var(--v-theme-error)); color: rgb(var(--v-theme-on-error)); }
-.map :deep(.alert-badge svg) { width: 16px; height: 16px; fill: currentColor; }
-.map :deep(.alert-badge:hover) { transform: scale(1.1); }
+.map :deep(.alert-badge svg) { width: 15px; height: 15px; fill: currentColor; }
+.map :deep(.alert-badge:hover) { transform: scale(1.12); }
 .map :deep(.alert-badge:focus-visible) { outline: 3px solid rgb(var(--v-theme-primary)); outline-offset: 2px; }
-.map :deep(.alert-badge.selected) { transform: scale(1.25); box-shadow: 0 0 0 2.5px rgb(var(--v-theme-surface)), 0 0 0 5px rgb(var(--v-theme-primary)), 0 3px 8px rgb(0 0 0 / .35); }
+.map :deep(.alert-badge.selected) { transform: scale(1.2); box-shadow: 0 0 0 2.5px rgb(var(--v-theme-surface)), 0 0 0 5px rgb(var(--v-theme-on-surface)), 0 3px 8px rgb(0 0 0 / .35); }
 
 @media (max-width: 839px) {
   .map-screen { height: calc(100dvh - 64px - 80px - env(safe-area-inset-bottom, 0px)); }

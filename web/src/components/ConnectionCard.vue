@@ -6,7 +6,7 @@ import { useJourneys } from '@/stores/journeys'
 import { usePrefs } from '@/stores/prefs'
 import { useUi } from '@/stores/ui'
 import { clock, duration, minutesUntil, plural, relative } from '@/utils/format'
-import { agencyLabel, agencyName, isIntercity, isPartner, shortNumber } from '@/utils/agency'
+import { agencyLabel, agencyName, INTERCITY_NOTE, isIntercity, isPartner, shortNumber } from '@/utils/agency'
 import { region } from '@/utils/region'
 import { downloadIcs } from '@/utils/ics'
 import { connectionUrl, shareConnection } from '@/utils/share'
@@ -53,7 +53,7 @@ const legColor = (leg: Leg) => (leg.isBus ? 'rgb(var(--v-theme-outline))' : leg.
 function partnerTickets(leg: Leg) {
   const name = agencyName(leg.agency)
   const own = region.agencyLabel
-  if (isIntercity(leg.agency)) return `Pociąg ${name}: bilety ${own} i POLREGIO nie obowiązują, potrzebny bilet ${name}`
+  if (isIntercity(leg.agency)) return INTERCITY_NOTE
   if (leg.kwTickets === true) return `Pociąg ${name}: bilety ${own} są tu honorowane`
   if (leg.kwTickets === false) return `Pociąg ${name}: na tym odcinku nie jeżdżą pociągi ${own}, potrzebny bilet ${name}`
   return `Pociąg ${name}`

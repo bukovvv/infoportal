@@ -15,7 +15,7 @@ import { useNotices, useStations, useStatus } from '@/stores/data'
 import { MAX_FAVORITES, useFavorites } from '@/stores/favorites'
 import { usePrefs } from '@/stores/prefs'
 import { read, useUi, write } from '@/stores/ui'
-import { agencyLabel, isIntercity, shortNumber } from '@/utils/agency'
+import { agencyLabel, INTERCITY_NOTE, isIntercity, shortNumber } from '@/utils/agency'
 import { clock, dayLabel, minutesUntil, plural, relative, splitNumbers, warsawNow, weekdayShort } from '@/utils/format'
 import { vHscroll } from '@/utils/hscroll'
 import { noticeIcon, noticeTrain } from '@/utils/notices'
@@ -226,7 +226,7 @@ const when = (iso: string) => {
             <span class="d-flex align-center flex-wrap ga-2">
               <RouteBadge :route="row.route" :bus="row.isBus" />
               <span class="text-label-medium number">{{ agencyLabel(row.agency) }} {{ shortNumber(row.number) }}</span>
-              <span v-if="isIntercity(row.agency)" class="ic-tag text-label-small" :title="`Bilety ${region.agencyLabel} i POLREGIO nie obowiązują`">PKP Intercity · osobny bilet</span>
+              <span v-if="isIntercity(row.agency)" class="ic-tag text-label-small" :title="INTERCITY_NOTE">PKP Intercity · osobny bilet</span>
               <span v-if="unusualVehicle(row.vehicleType)" class="vt-tag text-label-small" :class="row.vehicleType.kind">
                 <v-icon :icon="VEHICLE_KINDS[row.vehicleType.kind].icon" size="14" />{{ VEHICLE_KINDS[row.vehicleType.kind].short }}
               </span>

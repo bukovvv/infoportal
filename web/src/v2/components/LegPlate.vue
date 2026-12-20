@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { api } from '@/api/client'
 import type { Leg, Trip, TripStop } from '@/api/types'
+import { INTERCITY_NOTE } from '@/utils/agency'
 import { VEHICLE_KINDS, vehicleAmenities } from '@/utils/vehicle'
 import { dur, hm, lineOf, minutesBetween, plural, short, trainName, trainShort } from '../util'
 
@@ -104,7 +105,7 @@ const cache = new Map<string, Trip>()
       </template>
     </div>
     <p class="dr maly">{{ line.company }}{{ line.line ? ` · linia ${line.line}` : '' }}</p>
-    <p v-if="leg.agency === 'IC'" class="bilet-uw">Bilety KW i POLREGIO tu nie obowiązują, potrzebny bilet PKP Intercity.</p>
+    <p v-if="leg.agency === 'IC'" class="bilet-uw">{{ INTERCITY_NOTE }}</p>
     <p v-else-if="leg.agency === 'PR' && leg.kwTickets === false" class="bilet-uw">Na tym odcinku potrzebny bilet POLREGIO.</p>
 
     <div>

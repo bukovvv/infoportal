@@ -6,7 +6,7 @@ import { api } from '@/api/client'
 import type { Trip } from '@/api/types'
 import { useNotices } from '@/stores/data'
 import { useUi } from '@/stores/ui'
-import { agencyLabel, agencyName, isIntercity, isPartner, trainLabel, trainTitle } from '@/utils/agency'
+import { agencyLabel, agencyName, INTERCITY_NOTE, isIntercity, isPartner, trainLabel, trainTitle } from '@/utils/agency'
 import { clock, dayLabel } from '@/utils/format'
 import { noticeTrain } from '@/utils/notices'
 import { region, regionPath } from '@/utils/region'
@@ -148,7 +148,7 @@ defineExpose({ trip })
       <p v-if="partner" class="partner-note text-body-medium divider" :class="{ ic: isIntercity(trip.agency) }">
         <v-icon :icon="isIntercity(trip.agency) ? 'confirmation_number' : 'info'" size="20" />
         <span>
-          <template v-if="isIntercity(trip.agency)">Pociąg {{ agencyName(trip.agency) }}. Bilety {{ region.agencyLabel }} i POLREGIO nie obowiązują, potrzebny bilet {{ agencyName(trip.agency) }}.</template>
+          <template v-if="isIntercity(trip.agency)">{{ INTERCITY_NOTE }}</template>
           <template v-else>Pociąg {{ agencyName(trip.agency) }}. Bilety {{ region.agencyLabel }} są honorowane na odcinkach, na których jeżdżą też pociągi {{ region.agencyLabel }}.</template>
           <template v-if="trip.trimmed"> Pokazujemy stacje {{ region.inName }}.</template>
         </span>

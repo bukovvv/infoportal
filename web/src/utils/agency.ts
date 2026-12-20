@@ -9,6 +9,9 @@ export const isPartner = (agency?: string | null) => !!agency && agency !== regi
 /** PKP Intercity — bilety przewoźnika regionu i POLREGIO nie obowiązują. */
 export const isIntercity = (agency?: string | null) => agency === 'IC'
 
+/** Uwaga o bilecie w pociągu PKP Intercity (karty, strona pociągu, mapa). */
+export const INTERCITY_NOTE = 'Hej! To pociąg PKP Intercity, pamiętaj, że tutaj musisz zakupić osobny bilet. Nie ma wspólnego honorowania biletów z przewoźnikami regionalnymi.'
+
 /** Skrót przed numerem pociągu: „KW 77600”, „KML 30121”, „PR 85724”. */
 export const agencyCode = (agency?: string | null) => agency || region.agency
 

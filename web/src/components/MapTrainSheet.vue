@@ -8,7 +8,7 @@ import NoticeStrip from '@/components/NoticeStrip.vue'
 import RouteBadge from '@/components/RouteBadge.vue'
 import StatusTag from '@/components/StatusTag.vue'
 import { useNotices, useStations } from '@/stores/data'
-import { agencyLabel, agencyName, isIntercity, shortNumber, trainLabel } from '@/utils/agency'
+import { agencyLabel, INTERCITY_NOTE, isIntercity, shortNumber, trainLabel } from '@/utils/agency'
 import { clock, dayLabel, minutesUntil, plural, relative, warsawNow } from '@/utils/format'
 import { region, regionPath } from '@/utils/region'
 import { stationRank } from '@/utils/mapLines'
@@ -248,7 +248,7 @@ function share() {
     <div v-if="trip" class="body" :style="{ '--line': color }" :inert="collapsed || undefined">
       <v-alert v-if="trip.realtime.cancelled" color="error-container" icon="cancel-fill" density="compact" class="mb-2">Ten kurs dziś nie jedzie.</v-alert>
       <NoticeStrip v-if="related.length" :notices="related" :max="1" class="mb-2" />
-      <p v-if="isIntercity(trip.agency)" class="note ic"><v-icon icon="confirmation_number" size="18" />Bilety {{ region.agencyLabel }} i POLREGIO nie obowiązują, potrzebny bilet {{ agencyName(trip.agency) }}.</p>
+      <p v-if="isIntercity(trip.agency)" class="note ic"><v-icon icon="confirmation_number" size="18" />{{ INTERCITY_NOTE }}</p>
       <p v-if="trip.otherLegs.length" class="note">
         <v-icon icon="info" size="18" />
         <span>Ten kurs ma też odcinek:
