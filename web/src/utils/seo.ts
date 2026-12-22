@@ -19,11 +19,12 @@ export const descriptions: Record<string, string> = {
   notices: 'Komunikaty o utrudnieniach w ruchu pociągów Kolei Wielkopolskich: opóźnienia, odwołania i zastępcza komunikacja autobusowa.',
   notice: 'Komunikat o utrudnieniach w ruchu pociągów Kolei Wielkopolskich.',
   btk: 'Bilet Bus-Tramwaj-Kolej (BTK) w aglomeracji poznańskiej: kalkulator ceny, cennik, strefy i zasady wspólnego biletu.',
+  tariff: 'Taryfa Wielkopolska od 1 stycznia 2027 r.: ceny biletów jednorazowych Kolei Wielkopolskich według odległości, normalne i z ulgami.',
   about: 'O serwisie zanimwyjdziesz.pl: nieoficjalny serwis pasażerski kolei w Wielkopolsce i Małopolsce. Funkcje, źródła danych i prywatność.',
 }
 
-/** Strony, których wyszukiwarki nie mają pokazywać (taryfa: do czasu, aż będzie miała treść). */
-const NOINDEX = /^(admin|missing|tariff)/
+/** Strony, których wyszukiwarki nie mają pokazywać. */
+const NOINDEX = /^(admin|missing)/
 
 export interface PageMeta {
   title: string

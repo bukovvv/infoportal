@@ -524,7 +524,7 @@ final class PublicApi
     public function sitemap(): RawResponse
     {
         $base = rtrim((string) Config::get('site_url'), '/');
-        $urls = array_map(static fn (string $path): array => [$path, null], ['/', '/mapa', '/schemat', '/komunikaty', '/bus-tramwaj-kolej', '/o-nas']);
+        $urls = array_map(static fn (string $path): array => [$path, null], ['/', '/mapa', '/schemat', '/komunikaty', '/bus-tramwaj-kolej', '/taryfa-wielkopolska', '/o-nas']);
         foreach ($this->tt()->stations() as $station) {
             $urls[] = ['/odjazdy/' . rawurlencode((string) $station['id']), null];
         }

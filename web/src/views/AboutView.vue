@@ -10,7 +10,7 @@ const links = [
   { icon: 'search', title: 'Wyszukiwarka połączeń', to: { name: 'start', hash: '#szukaj' } },
   { icon: 'departure_board', title: 'Odjazdy i przyjazdy', to: '/odjazdy' },
   { icon: 'map', title: 'Mapa pociągów', to: '/mapa' },
-  ...(region.features.btk ? [{ icon: 'commute', title: 'Bilet Bus-Tramwaj-Kolej', to: '/bus-tramwaj-kolej' }] : []),
+  ...(region.features.btk ? [{ icon: 'commute', title: 'Bilet Bus-Tramwaj-Kolej', to: '/bus-tramwaj-kolej' }, { icon: 'payments', title: 'Taryfa Wielkopolska', to: '/taryfa-wielkopolska' }] : []),
 ]
 
 /** Opis źródła jako fragmenty: tekst albo link [etykieta, adres]. */
@@ -24,7 +24,7 @@ const sources: { title: string; parts: Part[] }[] = [
   { title: 'Rodzaj pojazdu', parts: ['Dane: Koleje Wielkopolskie sp. z o.o., rozkład GTFS przewoźnika udostępniany jako informacja publiczna (', ['zasady w BIP', 'https://bip.koleje-wielkopolskie.com.pl/informacje-publiczne/zasady-udostepniania-informacji-publicznych/'], '), pobierany codziennie. Bierzemy z niego tylko rodzaj pojazdu (pociąg elektryczny, szynobus, parowóz) i udogodnienia dla osób na wózkach i rowerzystów. Przewoźnik może podstawić inny pojazd.'] },
   { title: 'Mapa', parts: ['Podkład ', ['OpenFreeMap', 'https://openfreemap.org/'], ' i OpenMapTiles, dane © autorzy ', ['OpenStreetMap', 'https://www.openstreetmap.org/copyright'], '.'] },
   ...(region.features.notices ? [{ title: 'Komunikaty', parts: ['Piszemy je sami na podstawie informacji przewoźników. Część zaczyna się od utrudnień z ', ['otwartego API PKP PLK', 'https://pdp-api.plk-sa.pl/'], ' (źródło: PKP Polskie Linie Kolejowe S.A.); takie komunikaty sprawdzamy przed publikacją.'] as Part[] }] : []),
-  ...(region.features.btk ? [{ title: 'Bilet Bus-Tramwaj-Kolej', parts: ['Ceny i strefy ze stron Kolei Wielkopolskich i POLREGIO.'] as Part[] }] : []),
+  ...(region.features.btk ? [{ title: 'Bilet Bus-Tramwaj-Kolej', parts: ['Ceny i strefy ze stron Kolei Wielkopolskich i POLREGIO.'] as Part[] }, { title: 'Taryfa Wielkopolska', parts: ['Ceny z cennika Kolei Wielkopolskich.'] as Part[] }] : []),
 ]
 
 const privacy = [
