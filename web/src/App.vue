@@ -49,6 +49,8 @@ const nav = computed(() => [
   { to: '/odjazdy', name: 'board', label: 'Odjazdy', icon: 'departure_board' },
   ...(region.features.compare ? [{ to: '/porownanie', name: 'compare', label: 'Porównanie', icon: 'compare_arrows' }] : []),
   ...(region.features.btk ? [{ to: '/bus-tramwaj-kolej', name: 'btk', label: 'Bus-Tramwaj-Kolej', short: 'Bus-Tram-Kolej', icon: 'commute' }] : []),
+  // na telefonie w menu ⋮: szósta pozycja nie mieści się w dolnym pasku
+  ...(region.features.btk && mdAndUp.value ? [{ to: '/taryfa-wielkopolska', name: 'tariff', label: 'Taryfa Wielkopolska', icon: 'payments' }] : []),
   ...(region.features.notices ? [{ to: '/komunikaty', name: 'notices', label: 'Komunikaty', icon: 'campaign', badge: notices.alerts.length }] : []),
 ] as { to: string; name: string; label: string; icon: string; short?: string; badge?: number }[])
 // strona pojedynczego komunikatu podświetla zakładkę Komunikaty, schemat połączeń — zakładkę Mapa
@@ -146,6 +148,7 @@ const searchFab = () => router.push({ name: 'start', hash: '#szukaj' })
             <v-divider class="my-1" />
             <v-list-item v-if="!isAdmin" prepend-icon="tune" title="Ustawienia" @click="prefs.dialog = true" />
             <v-list-item v-if="!isAdmin && region.features.scheme" prepend-icon="route" title="Schemat połączeń KW" :to="{ name: 'scheme' }" />
+            <v-list-item v-if="!isAdmin && !mdAndUp && region.features.btk" prepend-icon="payments" title="Taryfa Wielkopolska" :to="{ name: 'tariff' }" />
             <v-list-item prepend-icon="info" title="O nas" to="/o-nas" />
             <template v-if="!isAdmin">
               <v-divider class="my-1" />

@@ -22,8 +22,8 @@ export const descriptions: Record<string, string> = {
   about: 'O serwisie zanimwyjdziesz.pl: nieoficjalny serwis pasażerski kolei w Wielkopolsce i Małopolsce. Funkcje, źródła danych i prywatność.',
 }
 
-/** Strony, których wyszukiwarki nie mają pokazywać. */
-const NOINDEX = /^(admin|missing)/
+/** Strony, których wyszukiwarki nie mają pokazywać (taryfa: do czasu, aż będzie miała treść). */
+const NOINDEX = /^(admin|missing|tariff)/
 
 export interface PageMeta {
   title: string

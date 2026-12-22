@@ -13,6 +13,7 @@ const titles: Record<string, string> = {
   notices: 'Komunikaty',
   notice: 'Komunikat',
   btk: 'Bus-Tramwaj-Kolej',
+  tariff: 'Taryfa Wielkopolska',
   about: 'O nas',
   compare: 'Porównanie rozkładów',
   admin: 'Panel administratora',
@@ -25,6 +26,7 @@ const shortTitles: Record<string, string> = {
   scheme: 'Schemat',
   board: 'Odjazdy',
   btk: 'Bilet BTK',
+  tariff: 'Taryfa',
   compare: 'Porównanie',
   admin: 'Panel admina',
   missing: 'Nie znaleziono',
@@ -34,6 +36,7 @@ const shortTitles: Record<string, string> = {
 const regionOnly: Record<string, keyof typeof region.features> = {
   scheme: 'scheme',
   btk: 'btk',
+  tariff: 'btk', // jak BTK: tylko Wielkopolska
   notices: 'notices',
   notice: 'notices',
   map: 'map',
@@ -54,6 +57,7 @@ const router = createRouter({
     { path: '/komunikaty', name: 'notices', component: () => import('@/views/NoticesView.vue') },
     { path: '/komunikaty/:id', name: 'notice', component: () => import('@/views/NoticeView.vue') },
     { path: '/bus-tramwaj-kolej', name: 'btk', component: () => import('@/views/BtkView.vue') },
+    { path: '/taryfa-wielkopolska', name: 'tariff', component: () => import('@/views/TariffView.vue') },
     { path: '/o-nas', name: 'about', component: () => import('@/views/AboutView.vue') },
     { path: '/porownanie', name: 'compare', component: () => import('@/views/CompareView.vue') },
     {
